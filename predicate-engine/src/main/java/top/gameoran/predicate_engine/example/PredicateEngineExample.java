@@ -249,7 +249,8 @@ public class PredicateEngineExample {
         List<ScalarValue> salaryItems = new ArrayList<ScalarValue>();
         salaryItems.add(ScalarValue.ofNumber(1000));
         salaryItems.add(ScalarValue.ofNumber(5000));
-        Predicate salaryBetween = new ComparisonPredicate("salary", ComparisonOp.BETWEEN, new ListValue(salaryItems));
+        Predicate salaryBetween = new ComparisonPredicate("salary", ComparisonOp.BETWEEN,
+                new ListValue(salaryItems));
         Predicate ageRef = new ComparisonPredicate("age", ComparisonOp.EQ, new FieldRefValue("age_ref"));
 
         List<Predicate> topItems = new ArrayList<Predicate>();
@@ -440,11 +441,13 @@ public class PredicateEngineExample {
         Predicate inner = new LogicPredicate(LogicOp.AND, items);
         Predicate exists = new ExistsPredicate(ExistsOp.EXISTS, "orders o", inner);
         assertSql(compiler.compile(exists),
-                "EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.age > #{param1}))", list(30));
+                "EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.age > #{param1}))",
+                list(30));
 
         Predicate notExists = new ExistsPredicate(ExistsOp.NOT_EXISTS, "orders o", inner);
         assertSql(compiler.compile(notExists),
-                "NOT EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.age > #{param1}))", list(30));
+                "NOT EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.age > #{param1}))",
+                list(30));
     }
 
     private static void testComplexNestedMyBatis(FieldRegistry registry) {
@@ -483,7 +486,8 @@ public class PredicateEngineExample {
         List<ScalarValue> salaryItems = new ArrayList<ScalarValue>();
         salaryItems.add(ScalarValue.ofNumber(1000));
         salaryItems.add(ScalarValue.ofNumber(5000));
-        Predicate salaryBetween = new ComparisonPredicate("salary", ComparisonOp.BETWEEN, new ListValue(salaryItems));
+        Predicate salaryBetween = new ComparisonPredicate("salary", ComparisonOp.BETWEEN,
+                new ListValue(salaryItems));
         Predicate ageRef = new ComparisonPredicate("age", ComparisonOp.EQ, new FieldRefValue("age_ref"));
 
         List<Predicate> topItems = new ArrayList<Predicate>();

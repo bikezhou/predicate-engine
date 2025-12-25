@@ -21,6 +21,16 @@ import top.gameoran.predicate_engine.value.ListValue;
 import top.gameoran.predicate_engine.value.ScalarValue;
 import top.gameoran.predicate_engine.value.ValueExpr;
 
+/**
+ * Compiles Predicate trees into SQL with placeholders and params.
+ * <p>
+ * Example:
+ * 
+ * <pre>{@code
+ * QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
+ * CompiledQuery query = compiler.compile(predicate);
+ * }</pre>
+ */
 public class QuerySqlCompiler extends AbstractCompiler<CompiledQuery> {
     private final FromRegistry fromRegistry;
 
@@ -34,6 +44,18 @@ public class QuerySqlCompiler extends AbstractCompiler<CompiledQuery> {
         this.fromRegistry = fromRegistry;
     }
 
+    /**
+     * Compiles a Predicate to SQL and parameters.
+     * <p>
+     * Example:
+     * 
+     * <pre>{@code
+     * CompiledQuery q = compiler.compile(predicate);
+     * }</pre>
+     *
+     * @param predicate predicate tree
+     * @return compiled query
+     */
     public CompiledQuery compile(Predicate predicate) {
         if (predicate == null) {
             throw new IllegalArgumentException("predicate is required");

@@ -18,7 +18,29 @@ import top.gameoran.predicate_engine.value.ScalarValue;
 import top.gameoran.predicate_engine.value.ValueExpr;
 import top.gameoran.predicate_engine.value.ValueType;
 
-public class JsonPredicateParser implements PredicateParser{
+/**
+ * Lightweight JSON parser that builds Predicate trees.
+ * <p>
+ * Example:
+ * 
+ * <pre>{@code
+ * JsonPredicateParser parser = new JsonPredicateParser();
+ * Predicate predicate = parser.parse(json);
+ * }</pre>
+ */
+public class JsonPredicateParser implements PredicateParser {
+    /**
+     * Parses JSON into a Predicate tree.
+     * <p>
+     * Example:
+     * 
+     * <pre>{@code
+     * Predicate p = parser.parse(json);
+     * }</pre>
+     *
+     * @param json json string
+     * @return predicate
+     */
     public Predicate parse(String json) {
         if (json == null) {
             throw new IllegalArgumentException("json is required");

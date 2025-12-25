@@ -20,17 +20,47 @@ import top.gameoran.predicate_engine.value.ScalarValue;
 import top.gameoran.predicate_engine.value.ValueExpr;
 import top.gameoran.predicate_engine.value.ValueType;
 
+/**
+ * Jackson-based JSON parser for Predicate trees.
+ * <p>
+ * Example:
+ * 
+ * <pre>{@code
+ * PredicateParser parser = new JacksonPredicateParser();
+ * Predicate predicate = parser.parse(json);
+ * }</pre>
+ */
 public class JacksonPredicateParser implements PredicateParser {
     private final ObjectMapper mapper;
 
+    /**
+     * Creates a Jackson parser with default ObjectMapper.
+     */
     public JacksonPredicateParser() {
         this(new ObjectMapper());
     }
 
+    /**
+     * Creates a Jackson parser with custom ObjectMapper.
+     *
+     * @param mapper object mapper
+     */
     public JacksonPredicateParser(ObjectMapper mapper) {
         this.mapper = mapper;
     }
 
+    /**
+     * Parses JSON into a Predicate tree.
+     * <p>
+     * Example:
+     * 
+     * <pre>{@code
+     * Predicate p = parser.parse(json);
+     * }</pre>
+     *
+     * @param input json string
+     * @return predicate
+     */
     public Predicate parse(String input) {
         if (input == null) {
             throw new IllegalArgumentException("input is required");
