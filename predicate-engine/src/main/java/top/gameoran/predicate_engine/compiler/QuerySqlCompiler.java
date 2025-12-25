@@ -30,18 +30,28 @@ import top.gameoran.predicate_engine.value.ValueExpr;
  * QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
  * CompiledQuery query = compiler.compile(predicate);
  * }</pre>
+ * <p>
+ * NOT predicates avoid redundant double parentheses in output.
  */
 public class QuerySqlCompiler extends AbstractCompiler<CompiledQuery> {
     private final FromRegistry fromRegistry;
+    private final boolean allowRawFrom;
 
     public QuerySqlCompiler(BindContext bindContext, FieldRegistry fieldRegistry) {
         super(bindContext, fieldRegistry);
         this.fromRegistry = null;
+        this.allowRawFrom = false;
     }
 
     public QuerySqlCompiler(BindContext bindContext, FieldRegistry fieldRegistry, FromRegistry fromRegistry) {
+        this(bindContext, fieldRegistry, fromRegistry, false);
+    }
+
+    public QuerySqlCompiler(BindContext bindContext, FieldRegistry fieldRegistry, FromRegistry fromRegistry,
+            boolean allowRawFrom) {
         super(bindContext, fieldRegistry);
         this.fromRegistry = fromRegistry;
+        this.allowRawFrom = allowRawFrom;
     }
 
     /**
@@ -118,6 +128,9 @@ public class QuerySqlCompiler extends AbstractCompiler<CompiledQuery> {
 
     private String compileListComparison(FieldMeta field, ComparisonOp op, ListValue listValue, String left) {
         List<ScalarValue> items = listValue.getItems();
+        if (items.isEmpty()) {
+            throw new IllegalArgumentException("List value must not be empty");
+        }
         if (op == ComparisonOp.BETWEEN || op == ComparisonOp.NOT_BETWEEN) {
             if (items.size() < 2) {
                 throw new IllegalArgumentException("BETWEEN requires two values");
@@ -135,16 +148,12 @@ public class QuerySqlCompiler extends AbstractCompiler<CompiledQuery> {
 
         StringBuilder builder = new StringBuilder();
         builder.append(left).append(" ").append(opToSql(op)).append(" (");
-        if (items.isEmpty()) {
-            builder.append("NULL");
-        } else {
-            for (int i = 0; i < items.size(); i++) {
-                if (i > 0) {
-                    builder.append(", ");
-                }
-                Object mapped = mapValue(field, op, items.get(i).raw());
-                builder.append(bindContext.bindValue(mapped));
+        for (int i = 0; i < items.size(); i++) {
+            if (i > 0) {
+                builder.append(", ");
             }
+            Object mapped = mapValue(field, op, items.get(i).raw());
+            builder.append(bindContext.bindValue(mapped));
         }
         builder.append(")");
         return builder.toString();
@@ -157,7 +166,11 @@ public class QuerySqlCompiler extends AbstractCompiler<CompiledQuery> {
             if (items.size() != 1) {
                 throw new IllegalArgumentException("NOT requires a single predicate");
             }
-            return "NOT (" + compilePredicate(items.get(0)) + ")";
+            String inner = compilePredicate(items.get(0));
+            if (inner.startsWith("(") && inner.endsWith(")")) {
+                return "NOT " + inner;
+            }
+            return "NOT (" + inner + ")";
         }
         if (items.isEmpty()) {
             throw new IllegalArgumentException(op + " requires at least one predicate");
@@ -180,13 +193,21 @@ public class QuerySqlCompiler extends AbstractCompiler<CompiledQuery> {
         if (from == null || from.length() == 0) {
             throw new IllegalArgumentException("from is required");
         }
-        if (fromRegistry != null) {
-            FromMeta meta = fromRegistry.get(from);
-            if (meta == null || meta.getFrom() == null || meta.getFrom().length() == 0) {
-                throw new IllegalArgumentException("unknown from key: " + from);
+        if (fromRegistry == null) {
+            if (!allowRawFrom) {
+                throw new IllegalArgumentException("fromRegistry is required");
             }
-            from = meta.getFrom();
+            return compileExistsSql(predicate, from);
         }
+        FromMeta meta = fromRegistry.get(from);
+        if (meta == null || meta.getFrom() == null || meta.getFrom().length() == 0) {
+            throw new IllegalArgumentException("unknown from key: " + from);
+        }
+        from = meta.getFrom();
+        return compileExistsSql(predicate, from);
+    }
+
+    private String compileExistsSql(ExistsPredicate predicate, String from) {
         Predicate where = predicate.getWhere();
         if (where == null) {
             throw new IllegalArgumentException("where is required");

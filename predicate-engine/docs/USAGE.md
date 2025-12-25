@@ -102,7 +102,7 @@ whereItems.add(new ComparisonPredicate("user_id", ComparisonOp.EQ, new FieldRefV
 whereItems.add(new ComparisonPredicate("age", ComparisonOp.GT, ScalarValue.ofNumber(30)));
 
 Predicate where = new LogicPredicate(LogicOp.AND, whereItems);
-Predicate p = new ExistsPredicate(ExistsOp.EXISTS, "orders o", where);
+Predicate p = new ExistsPredicate(ExistsOp.EXISTS, "orders", where);
 ```
 
 ## SQL 编译器（QuerySqlCompiler）
@@ -114,6 +114,7 @@ CompiledQuery query = compiler.compile(predicate);
 ```
 
 说明：
+
 - `compile` 会在每次调用时清空 BindContext 的参数缓存。
 - 如果值为 `FieldRefValue`，编译为字段对字段比较。
 - IN/NOT IN/BETWEEN 需要 `ListValue`。
@@ -150,54 +151,75 @@ ValueMapper mapper = new DictValueMapper(dict);
 FieldMeta status = new FieldMeta("status", "t.status", mapper);
 ```
 
+说明：
+- `DictValueMapper` 默认严格模式，未命中字典会抛错。
+- 如需回退原值，可使用 `new DictValueMapper(dict, false)`。
+
 LIKE 映射：
 
 ```java
-FieldMeta name = new FieldMeta("name", "t.name", new LikePatternMapper());
+FieldMeta name = new FieldMeta("name", "t.name", new LikePatternMapper(LikePatternMapper.Mode.CONTAINS));
 ```
+
+说明：
+- `LikePatternMapper` 支持 `CONTAINS` / `STARTS_WITH` / `ENDS_WITH` / `RAW` 四种模式。
+- 默认构造使用 `CONTAINS`，等价于 `%value%`。
 
 ## JSON 条件解析（JsonPredicateParser）
 
 ### 基础格式
 
 ```json
-{"op":"and","items":[{"field":"name","op":"like","value":"abc"}]}
+{ "op": "and", "items": [{ "field": "name", "op": "like", "value": "abc" }] }
 ```
 
 ### 字段引用
 
 ```json
-{"field":"user_id","op":"eq","value":{"ref":"id_ref"}}
+{ "field": "user_id", "op": "eq", "value": { "ref": "id_ref" } }
 ```
 
 ### NOT 单项
 
 ```json
-{"op":"not","item":{"field":"deleted","op":"eq","value":true}}
+{ "op": "not", "item": { "field": "deleted", "op": "eq", "value": true } }
 ```
 
 ### 类型声明
 
 ```json
-{"field":"age","op":">","value":{"type":"number","value":30}}
+{ "field": "age", "op": ">", "value": { "type": "number", "value": 30 } }
 ```
 
 ### 多层 EXISTS
 
 ```json
 {
-  "op":"exists",
-  "from":"orders",
-  "where":{
-    "op":"and",
-    "items":[
-      {"field":"user_id","op":"eq","value":{"ref":"id_ref"}},
-      {"op":"exists","from":"payments","where":{
-        "op":"and","items":[
-          {"field":"pay_user_id","op":"eq","value":{"ref":"id_ref"}},
-          {"field":"amount","op":"between","value":{"type":"list","value":[100,500]}}
-        ]
-      }}
+  "op": "exists",
+  "from": "orders",
+  "where": {
+    "op": "and",
+    "items": [
+      { "field": "user_id", "op": "eq", "value": { "ref": "id_ref" } },
+      {
+        "op": "exists",
+        "from": "payments",
+        "where": {
+          "op": "and",
+          "items": [
+            {
+              "field": "pay_user_id",
+              "op": "eq",
+              "value": { "ref": "id_ref" }
+            },
+            {
+              "field": "amount",
+              "op": "between",
+              "value": { "type": "list", "value": [100, 500] }
+            }
+          ]
+        }
+      }
     ]
   }
 }
@@ -242,8 +264,14 @@ FromRegistry fromRegistry = new WhiteListFromRegistry(fromMap);
 
 在 JSON 中仅传 `from` key，例如 `"from":"orders"`，由编译器映射为 `orders o`。
 
-如果需要在编译阶段也启用白名单解析，可以使用：
+如果需要在编译阶段启用白名单解析，可以使用：
 
 ```java
 QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
+```
+
+如果确实需要直接拼接 `from`（不推荐），可使用：
+
+```java
+QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, null, true);
 ```

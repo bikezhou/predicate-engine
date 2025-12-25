@@ -131,7 +131,7 @@ public class PredicateParserExample {
         Map<String, Object> statusDict = new HashMap<String, Object>();
         statusDict.put("enabled", 1);
         statusDict.put("disabled", 0);
-        ValueMapper statusMapper = new DictValueMapper(statusDict);
+        ValueMapper statusMapper = new DictValueMapper(statusDict, true);
         fields.put("status", new FieldMeta("status", "t.status", statusMapper));
 
         fields.put("age", new FieldMeta("age", "t.age", null));

@@ -22,7 +22,10 @@ import top.gameoran.predicate_engine.predicate.LogicPredicate;
 import top.gameoran.predicate_engine.predicate.Predicate;
 import top.gameoran.predicate_engine.registry.FieldMeta;
 import top.gameoran.predicate_engine.registry.FieldRegistry;
+import top.gameoran.predicate_engine.registry.FromMeta;
+import top.gameoran.predicate_engine.registry.FromRegistry;
 import top.gameoran.predicate_engine.registry.WhiteListFieldRegistry;
+import top.gameoran.predicate_engine.registry.WhiteListFromRegistry;
 import top.gameoran.predicate_engine.value.FieldRefValue;
 import top.gameoran.predicate_engine.value.ListValue;
 import top.gameoran.predicate_engine.value.ScalarValue;
@@ -31,21 +34,22 @@ import top.gameoran.predicate_engine.value.ValueExpr;
 public class PredicateEngineExample {
     public static void main(String[] args) {
         FieldRegistry registry = buildRegistry();
+        FromRegistry fromRegistry = buildFromRegistry();
 
         testComparisonOps(registry);
         testListAndBetween(registry);
         testFieldRef(registry);
         testLogic(registry);
-        testExists(registry);
-        testComplexNestedJdbc(registry);
-        testDeepNestedJdbc(registry);
+        testExists(registry, fromRegistry);
+        testComplexNestedJdbc(registry, fromRegistry);
+        testDeepNestedJdbc(registry, fromRegistry);
         testMyBatisComparisonOps(registry);
         testMyBatisListAndBetween(registry);
         testMyBatisFieldRef(registry);
         testMyBatisLogic(registry);
-        testMyBatisExists(registry);
-        testComplexNestedMyBatis(registry);
-        testDeepNestedMyBatis(registry);
+        testMyBatisExists(registry, fromRegistry);
+        testComplexNestedMyBatis(registry, fromRegistry);
+        testDeepNestedMyBatis(registry, fromRegistry);
 
         System.out.println("All predicateengine checks passed.");
     }
@@ -59,7 +63,7 @@ public class PredicateEngineExample {
         Map<String, Object> statusDict = new HashMap<String, Object>();
         statusDict.put("enabled", 1);
         statusDict.put("disabled", 0);
-        ValueMapper statusMapper = new DictValueMapper(statusDict);
+        ValueMapper statusMapper = new DictValueMapper(statusDict, true);
         fields.put("status", new FieldMeta("status", "t.status", statusMapper));
 
         fields.put("age", new FieldMeta("age", "t.age", null));
@@ -77,6 +81,13 @@ public class PredicateEngineExample {
         refs.put("id_ref", new FieldMeta("id_ref", "t.id", null));
 
         return new WhiteListFieldRegistry(fields, refs);
+    }
+
+    private static FromRegistry buildFromRegistry() {
+        Map<String, FromMeta> fromMap = new HashMap<String, FromMeta>();
+        fromMap.put("orders", new FromMeta("orders", "orders o"));
+        fromMap.put("payments", new FromMeta("payments", "payments p"));
+        return new WhiteListFromRegistry(fromMap);
     }
 
     private static void testComparisonOps(FieldRegistry registry) {
@@ -193,29 +204,29 @@ public class PredicateEngineExample {
         notItems.add(orPredicate);
         Predicate notPredicate = new LogicPredicate(LogicOp.NOT, notItems);
         assertSql(compiler.compile(notPredicate),
-                "NOT ((t.age < ? OR t.deleted = ?))", list(6, false));
+                "NOT (t.age < ? OR t.deleted = ?)", list(6, false));
     }
 
-    private static void testExists(FieldRegistry registry) {
+    private static void testExists(FieldRegistry registry, FromRegistry fromRegistry) {
         BindContext ctx = new JdbcBindContext();
-        QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
+        QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 
         List<Predicate> items = new ArrayList<Predicate>();
         items.add(new ComparisonPredicate("user_id", ComparisonOp.EQ, new FieldRefValue("id_ref")));
         items.add(new ComparisonPredicate("age", ComparisonOp.GT, ScalarValue.ofNumber(30)));
         Predicate inner = new LogicPredicate(LogicOp.AND, items);
-        Predicate exists = new ExistsPredicate(ExistsOp.EXISTS, "orders o", inner);
+        Predicate exists = new ExistsPredicate(ExistsOp.EXISTS, "orders", inner);
         assertSql(compiler.compile(exists),
                 "EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.age > ?))", list(30));
 
-        Predicate notExists = new ExistsPredicate(ExistsOp.NOT_EXISTS, "orders o", inner);
+        Predicate notExists = new ExistsPredicate(ExistsOp.NOT_EXISTS, "orders", inner);
         assertSql(compiler.compile(notExists),
                 "NOT EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.age > ?))", list(30));
     }
 
-    private static void testComplexNestedJdbc(FieldRegistry registry) {
+    private static void testComplexNestedJdbc(FieldRegistry registry, FromRegistry fromRegistry) {
         BindContext ctx = new JdbcBindContext();
-        QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
+        QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 
         List<Predicate> orItems = new ArrayList<Predicate>();
         orItems.add(new ComparisonPredicate("age", ComparisonOp.GT, ScalarValue.ofNumber(30)));
@@ -238,13 +249,13 @@ public class PredicateEngineExample {
         existsAndItems.add(new ComparisonPredicate("user_id", ComparisonOp.EQ, new FieldRefValue("id_ref")));
         existsAndItems.add(existsOr);
         Predicate existsWhere = new LogicPredicate(LogicOp.AND, existsAndItems);
-        Predicate exists = new ExistsPredicate(ExistsOp.EXISTS, "orders o", existsWhere);
+        Predicate exists = new ExistsPredicate(ExistsOp.EXISTS, "orders", existsWhere);
 
         List<Predicate> notExistsItems = new ArrayList<Predicate>();
         notExistsItems.add(new ComparisonPredicate("user_id", ComparisonOp.EQ, new FieldRefValue("id_ref")));
         notExistsItems.add(new ComparisonPredicate("deleted", ComparisonOp.EQ, ScalarValue.ofBoolean(false)));
         Predicate notExistsWhere = new LogicPredicate(LogicOp.AND, notExistsItems);
-        Predicate notExists = new ExistsPredicate(ExistsOp.NOT_EXISTS, "orders o", notExistsWhere);
+        Predicate notExists = new ExistsPredicate(ExistsOp.NOT_EXISTS, "orders", notExistsWhere);
 
         List<ScalarValue> salaryItems = new ArrayList<ScalarValue>();
         salaryItems.add(ScalarValue.ofNumber(1000));
@@ -270,9 +281,9 @@ public class PredicateEngineExample {
                 list(30, 0, 80, 90, "%vip%", false, 1000, 5000));
     }
 
-    private static void testDeepNestedJdbc(FieldRegistry registry) {
+    private static void testDeepNestedJdbc(FieldRegistry registry, FromRegistry fromRegistry) {
         BindContext ctx = new JdbcBindContext();
-        QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
+        QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 
         List<Predicate> paymentItems = new ArrayList<Predicate>();
         paymentItems.add(new ComparisonPredicate("pay_user_id", ComparisonOp.EQ, new FieldRefValue("id_ref")));
@@ -281,7 +292,7 @@ public class PredicateEngineExample {
         amountItems.add(ScalarValue.ofNumber(500));
         paymentItems.add(new ComparisonPredicate("amount", ComparisonOp.BETWEEN, new ListValue(amountItems)));
         Predicate paymentWhere = new LogicPredicate(LogicOp.AND, paymentItems);
-        Predicate paymentExists = new ExistsPredicate(ExistsOp.EXISTS, "payments p", paymentWhere);
+        Predicate paymentExists = new ExistsPredicate(ExistsOp.EXISTS, "payments", paymentWhere);
 
         List<Predicate> orderItems = new ArrayList<Predicate>();
         orderItems.add(new ComparisonPredicate("user_id", ComparisonOp.EQ, new FieldRefValue("id_ref")));
@@ -292,7 +303,7 @@ public class PredicateEngineExample {
         scoreItems.add(ScalarValue.ofNumber(95));
         orderItems.add(new ComparisonPredicate("score", ComparisonOp.IN, new ListValue(scoreItems)));
         Predicate orderWhere = new LogicPredicate(LogicOp.AND, orderItems);
-        Predicate orderExists = new ExistsPredicate(ExistsOp.EXISTS, "orders o", orderWhere);
+        Predicate orderExists = new ExistsPredicate(ExistsOp.EXISTS, "orders", orderWhere);
 
         List<Predicate> orItems = new ArrayList<Predicate>();
         orItems.add(new ComparisonPredicate("deleted", ComparisonOp.EQ, ScalarValue.ofBoolean(true)));
@@ -310,7 +321,7 @@ public class PredicateEngineExample {
         assertSql(compiler.compile(top),
                 "(t.status = ? AND EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND o.age > ? AND "
                         + "EXISTS (SELECT 1 FROM payments p WHERE (p.user_id = t.id AND p.amount BETWEEN ? AND ?)) "
-                        + "AND t.score IN (?, ?))) AND NOT ((t.deleted = ? OR t.name LIKE ?)))",
+                        + "AND t.score IN (?, ?))) AND NOT (t.deleted = ? OR t.name LIKE ?))",
                 list(1, 30, 100, 500, 90, 95, true, "%bad%"));
     }
 
@@ -428,31 +439,31 @@ public class PredicateEngineExample {
         notItems.add(orPredicate);
         Predicate notPredicate = new LogicPredicate(LogicOp.NOT, notItems);
         assertSql(compiler.compile(notPredicate),
-                "NOT ((t.age < #{param1} OR t.deleted = #{param2}))", list(6, false));
+                "NOT (t.age < #{param1} OR t.deleted = #{param2})", list(6, false));
     }
 
-    private static void testMyBatisExists(FieldRegistry registry) {
+    private static void testMyBatisExists(FieldRegistry registry, FromRegistry fromRegistry) {
         BindContext ctx = new MyBatisBindContext();
-        QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
+        QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 
         List<Predicate> items = new ArrayList<Predicate>();
         items.add(new ComparisonPredicate("user_id", ComparisonOp.EQ, new FieldRefValue("id_ref")));
         items.add(new ComparisonPredicate("age", ComparisonOp.GT, ScalarValue.ofNumber(30)));
         Predicate inner = new LogicPredicate(LogicOp.AND, items);
-        Predicate exists = new ExistsPredicate(ExistsOp.EXISTS, "orders o", inner);
+        Predicate exists = new ExistsPredicate(ExistsOp.EXISTS, "orders", inner);
         assertSql(compiler.compile(exists),
                 "EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.age > #{param1}))",
                 list(30));
 
-        Predicate notExists = new ExistsPredicate(ExistsOp.NOT_EXISTS, "orders o", inner);
+        Predicate notExists = new ExistsPredicate(ExistsOp.NOT_EXISTS, "orders", inner);
         assertSql(compiler.compile(notExists),
                 "NOT EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.age > #{param1}))",
                 list(30));
     }
 
-    private static void testComplexNestedMyBatis(FieldRegistry registry) {
+    private static void testComplexNestedMyBatis(FieldRegistry registry, FromRegistry fromRegistry) {
         BindContext ctx = new MyBatisBindContext();
-        QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
+        QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 
         List<Predicate> orItems = new ArrayList<Predicate>();
         orItems.add(new ComparisonPredicate("age", ComparisonOp.GT, ScalarValue.ofNumber(30)));
@@ -475,13 +486,13 @@ public class PredicateEngineExample {
         existsAndItems.add(new ComparisonPredicate("user_id", ComparisonOp.EQ, new FieldRefValue("id_ref")));
         existsAndItems.add(existsOr);
         Predicate existsWhere = new LogicPredicate(LogicOp.AND, existsAndItems);
-        Predicate exists = new ExistsPredicate(ExistsOp.EXISTS, "orders o", existsWhere);
+        Predicate exists = new ExistsPredicate(ExistsOp.EXISTS, "orders", existsWhere);
 
         List<Predicate> notExistsItems = new ArrayList<Predicate>();
         notExistsItems.add(new ComparisonPredicate("user_id", ComparisonOp.EQ, new FieldRefValue("id_ref")));
         notExistsItems.add(new ComparisonPredicate("deleted", ComparisonOp.EQ, ScalarValue.ofBoolean(false)));
         Predicate notExistsWhere = new LogicPredicate(LogicOp.AND, notExistsItems);
-        Predicate notExists = new ExistsPredicate(ExistsOp.NOT_EXISTS, "orders o", notExistsWhere);
+        Predicate notExists = new ExistsPredicate(ExistsOp.NOT_EXISTS, "orders", notExistsWhere);
 
         List<ScalarValue> salaryItems = new ArrayList<ScalarValue>();
         salaryItems.add(ScalarValue.ofNumber(1000));
@@ -507,9 +518,9 @@ public class PredicateEngineExample {
                 list(30, 0, 80, 90, "%vip%", false, 1000, 5000));
     }
 
-    private static void testDeepNestedMyBatis(FieldRegistry registry) {
+    private static void testDeepNestedMyBatis(FieldRegistry registry, FromRegistry fromRegistry) {
         BindContext ctx = new MyBatisBindContext();
-        QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
+        QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 
         List<Predicate> paymentItems = new ArrayList<Predicate>();
         paymentItems.add(new ComparisonPredicate("pay_user_id", ComparisonOp.EQ, new FieldRefValue("id_ref")));
@@ -518,7 +529,7 @@ public class PredicateEngineExample {
         amountItems.add(ScalarValue.ofNumber(500));
         paymentItems.add(new ComparisonPredicate("amount", ComparisonOp.BETWEEN, new ListValue(amountItems)));
         Predicate paymentWhere = new LogicPredicate(LogicOp.AND, paymentItems);
-        Predicate paymentExists = new ExistsPredicate(ExistsOp.EXISTS, "payments p", paymentWhere);
+        Predicate paymentExists = new ExistsPredicate(ExistsOp.EXISTS, "payments", paymentWhere);
 
         List<Predicate> orderItems = new ArrayList<Predicate>();
         orderItems.add(new ComparisonPredicate("user_id", ComparisonOp.EQ, new FieldRefValue("id_ref")));
@@ -529,7 +540,7 @@ public class PredicateEngineExample {
         scoreItems.add(ScalarValue.ofNumber(95));
         orderItems.add(new ComparisonPredicate("score", ComparisonOp.IN, new ListValue(scoreItems)));
         Predicate orderWhere = new LogicPredicate(LogicOp.AND, orderItems);
-        Predicate orderExists = new ExistsPredicate(ExistsOp.EXISTS, "orders o", orderWhere);
+        Predicate orderExists = new ExistsPredicate(ExistsOp.EXISTS, "orders", orderWhere);
 
         List<Predicate> orItems = new ArrayList<Predicate>();
         orItems.add(new ComparisonPredicate("deleted", ComparisonOp.EQ, ScalarValue.ofBoolean(true)));
@@ -547,7 +558,7 @@ public class PredicateEngineExample {
         assertSql(compiler.compile(top),
                 "(t.status = #{param1} AND EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND o.age > #{param2} AND "
                         + "EXISTS (SELECT 1 FROM payments p WHERE (p.user_id = t.id AND p.amount BETWEEN #{param3} AND #{param4})) "
-                        + "AND t.score IN (#{param5}, #{param6}))) AND NOT ((t.deleted = #{param7} OR t.name LIKE #{param8})))",
+                        + "AND t.score IN (#{param5}, #{param6}))) AND NOT (t.deleted = #{param7} OR t.name LIKE #{param8}))",
                 list(1, 30, 100, 500, 90, 95, true, "%bad%"));
     }
 
