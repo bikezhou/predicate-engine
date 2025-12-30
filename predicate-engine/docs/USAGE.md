@@ -22,7 +22,8 @@
 
 ```java
 FieldRegistry registry = buildRegistry();
-BindContext ctx = new JdbcBindContext();
+BindContext bindContext = new JdbcBindContext();
+CompileContext ctx = new CompileContext(bindContext);
 QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
 
 Predicate predicate = new ComparisonPredicate("age", ComparisonOp.GT, ScalarValue.ofNumber(18));
@@ -108,7 +109,8 @@ Predicate p = new ExistsPredicate(ExistsOp.EXISTS, "orders", where);
 ## SQL 编译器（QuerySqlCompiler）
 
 ```java
-BindContext ctx = new JdbcBindContext();
+BindContext bindContext = new JdbcBindContext();
+CompileContext ctx = new CompileContext(bindContext);
 QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
 CompiledQuery query = compiler.compile(predicate);
 ```
@@ -124,7 +126,7 @@ CompiledQuery query = compiler.compile(predicate);
 ### JDBC
 
 ```java
-BindContext ctx = new JdbcBindContext();
+BindContext bindContext = new JdbcBindContext();
 ```
 
 输出占位符为 `?`。
@@ -132,7 +134,7 @@ BindContext ctx = new JdbcBindContext();
 ### MyBatis
 
 ```java
-BindContext ctx = new MyBatisBindContext("p");
+BindContext bindContext = new MyBatisBindContext("p");
 ```
 
 输出占位符为 `#{p1}`、`#{p2}`...  
@@ -152,6 +154,7 @@ FieldMeta status = new FieldMeta("status", "t.status", mapper);
 ```
 
 说明：
+
 - `DictValueMapper` 默认严格模式，未命中字典会抛错。
 - 如需回退原值，可使用 `new DictValueMapper(dict, false)`。
 
@@ -162,6 +165,7 @@ FieldMeta name = new FieldMeta("name", "t.name", new LikePatternMapper(LikePatte
 ```
 
 说明：
+
 - `LikePatternMapper` 支持 `CONTAINS` / `STARTS_WITH` / `ENDS_WITH` / `RAW` 四种模式。
 - 默认构造使用 `CONTAINS`，等价于 `%value%`。
 
@@ -232,7 +236,9 @@ FromRegistry fromRegistry = buildFromRegistry();
 JsonPredicateParser parser = new JsonPredicateParser();
 Predicate predicate = parser.parse(json);
 
-QuerySqlCompiler compiler = new QuerySqlCompiler(new JdbcBindContext(), registry, fromRegistry);
+BindContext bindContext = new JdbcBindContext();
+CompileContext ctx = new CompileContext(bindContext);
+QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 CompiledQuery query = compiler.compile(predicate);
 ```
 

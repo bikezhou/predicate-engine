@@ -49,7 +49,7 @@ public class MyBatisBindContext implements BindContext {
      */
     public String bindValue(Object value) {
         params.add(value);
-        return "#{" + paramPrefix + params.size() + "}";
+        return "#{" + paramPrefix + "[" + (params.size() - 1) + "]}";
     }
 
     /**

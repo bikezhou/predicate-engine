@@ -7,7 +7,7 @@ import java.util.Map;
 
 import top.gameoran.predicate_engine.compiler.CompiledQuery;
 import top.gameoran.predicate_engine.compiler.QuerySqlCompiler;
-import top.gameoran.predicate_engine.context.BindContext;
+import top.gameoran.predicate_engine.context.CompileContext;
 import top.gameoran.predicate_engine.context.JdbcBindContext;
 import top.gameoran.predicate_engine.context.MyBatisBindContext;
 import top.gameoran.predicate_engine.mapping.DictValueMapper;
@@ -91,7 +91,7 @@ public class PredicateEngineExample {
     }
 
     private static void testComparisonOps(FieldRegistry registry) {
-        BindContext ctx = new JdbcBindContext();
+        CompileContext ctx = new CompileContext(new JdbcBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
 
         assertSql(compiler.compile(new ComparisonPredicate(
@@ -140,7 +140,7 @@ public class PredicateEngineExample {
     }
 
     private static void testListAndBetween(FieldRegistry registry) {
-        BindContext ctx = new JdbcBindContext();
+        CompileContext ctx = new CompileContext(new JdbcBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
 
         List<ScalarValue> items = new ArrayList<ScalarValue>();
@@ -172,7 +172,7 @@ public class PredicateEngineExample {
     }
 
     private static void testFieldRef(FieldRegistry registry) {
-        BindContext ctx = new JdbcBindContext();
+        CompileContext ctx = new CompileContext(new JdbcBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
 
         assertSql(compiler.compile(new ComparisonPredicate(
@@ -181,7 +181,7 @@ public class PredicateEngineExample {
     }
 
     private static void testLogic(FieldRegistry registry) {
-        BindContext ctx = new JdbcBindContext();
+        CompileContext ctx = new CompileContext(new JdbcBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
 
         List<Predicate> items = new ArrayList<Predicate>();
@@ -208,7 +208,7 @@ public class PredicateEngineExample {
     }
 
     private static void testExists(FieldRegistry registry, FromRegistry fromRegistry) {
-        BindContext ctx = new JdbcBindContext();
+        CompileContext ctx = new CompileContext(new JdbcBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 
         List<Predicate> items = new ArrayList<Predicate>();
@@ -225,7 +225,7 @@ public class PredicateEngineExample {
     }
 
     private static void testComplexNestedJdbc(FieldRegistry registry, FromRegistry fromRegistry) {
-        BindContext ctx = new JdbcBindContext();
+        CompileContext ctx = new CompileContext(new JdbcBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 
         List<Predicate> orItems = new ArrayList<Predicate>();
@@ -282,7 +282,7 @@ public class PredicateEngineExample {
     }
 
     private static void testDeepNestedJdbc(FieldRegistry registry, FromRegistry fromRegistry) {
-        BindContext ctx = new JdbcBindContext();
+        CompileContext ctx = new CompileContext(new JdbcBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 
         List<Predicate> paymentItems = new ArrayList<Predicate>();
@@ -326,40 +326,40 @@ public class PredicateEngineExample {
     }
 
     private static void testMyBatisComparisonOps(FieldRegistry registry) {
-        BindContext ctx = new MyBatisBindContext();
+        CompileContext ctx = new CompileContext(new MyBatisBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "age", ComparisonOp.EQ, ScalarValue.ofNumber(18))),
-                "t.age = #{param1}", list(18));
+                "t.age = #{param[0]}", list(18));
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "age", ComparisonOp.NE, ScalarValue.ofNumber(18))),
-                "t.age <> #{param1}", list(18));
+                "t.age <> #{param[0]}", list(18));
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "age", ComparisonOp.GT, ScalarValue.ofNumber(18))),
-                "t.age > #{param1}", list(18));
+                "t.age > #{param[0]}", list(18));
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "age", ComparisonOp.GE, ScalarValue.ofNumber(18))),
-                "t.age >= #{param1}", list(18));
+                "t.age >= #{param[0]}", list(18));
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "age", ComparisonOp.LT, ScalarValue.ofNumber(18))),
-                "t.age < #{param1}", list(18));
+                "t.age < #{param[0]}", list(18));
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "age", ComparisonOp.LE, ScalarValue.ofNumber(18))),
-                "t.age <= #{param1}", list(18));
+                "t.age <= #{param[0]}", list(18));
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "name", ComparisonOp.LIKE, ScalarValue.ofString("abc"))),
-                "t.name LIKE #{param1}", list("%abc%"));
+                "t.name LIKE #{param[0]}", list("%abc%"));
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "name", ComparisonOp.NOT_LIKE, ScalarValue.ofString("xyz"))),
-                "t.name NOT LIKE #{param1}", list("%xyz%"));
+                "t.name NOT LIKE #{param[0]}", list("%xyz%"));
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "created_at", ComparisonOp.IS_NULL, ScalarValue.ofString("ignored"))),
@@ -371,11 +371,11 @@ public class PredicateEngineExample {
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "status", ComparisonOp.EQ, ScalarValue.ofString("enabled"))),
-                "t.status = #{param1}", list(1));
+                "t.status = #{param[0]}", list(1));
     }
 
     private static void testMyBatisListAndBetween(FieldRegistry registry) {
-        BindContext ctx = new MyBatisBindContext();
+        CompileContext ctx = new CompileContext(new MyBatisBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
 
         List<ScalarValue> items = new ArrayList<ScalarValue>();
@@ -386,11 +386,11 @@ public class PredicateEngineExample {
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "score", ComparisonOp.IN, listValue)),
-                "t.score IN (#{param1}, #{param2}, #{param3})", list(10, 20, 30));
+                "t.score IN (#{param[0]}, #{param[1]}, #{param[2]})", list(10, 20, 30));
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "score", ComparisonOp.NOT_IN, listValue)),
-                "t.score NOT IN (#{param1}, #{param2}, #{param3})", list(10, 20, 30));
+                "t.score NOT IN (#{param[0]}, #{param[1]}, #{param[2]})", list(10, 20, 30));
 
         List<ScalarValue> betweenItems = new ArrayList<ScalarValue>();
         betweenItems.add(ScalarValue.ofNumber(1000));
@@ -399,15 +399,15 @@ public class PredicateEngineExample {
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "salary", ComparisonOp.BETWEEN, betweenValue)),
-                "t.salary BETWEEN #{param1} AND #{param2}", list(1000, 2000));
+                "t.salary BETWEEN #{param[0]} AND #{param[1]}", list(1000, 2000));
 
         assertSql(compiler.compile(new ComparisonPredicate(
                 "salary", ComparisonOp.NOT_BETWEEN, betweenValue)),
-                "t.salary NOT BETWEEN #{param1} AND #{param2}", list(1000, 2000));
+                "t.salary NOT BETWEEN #{param[0]} AND #{param[1]}", list(1000, 2000));
     }
 
     private static void testMyBatisFieldRef(FieldRegistry registry) {
-        BindContext ctx = new MyBatisBindContext();
+        CompileContext ctx = new CompileContext(new MyBatisBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
 
         assertSql(compiler.compile(new ComparisonPredicate(
@@ -416,7 +416,7 @@ public class PredicateEngineExample {
     }
 
     private static void testMyBatisLogic(FieldRegistry registry) {
-        BindContext ctx = new MyBatisBindContext();
+        CompileContext ctx = new CompileContext(new MyBatisBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry);
 
         List<Predicate> items = new ArrayList<Predicate>();
@@ -425,7 +425,7 @@ public class PredicateEngineExample {
 
         Predicate andPredicate = new LogicPredicate(LogicOp.AND, items);
         assertSql(compiler.compile(andPredicate),
-                "(t.age > #{param1} AND t.status = #{param2})", list(18, 1));
+                "(t.age > #{param[0]} AND t.status = #{param[1]})", list(18, 1));
 
         List<Predicate> orItems = new ArrayList<Predicate>();
         orItems.add(new ComparisonPredicate("age", ComparisonOp.LT, ScalarValue.ofNumber(6)));
@@ -433,17 +433,17 @@ public class PredicateEngineExample {
 
         Predicate orPredicate = new LogicPredicate(LogicOp.OR, orItems);
         assertSql(compiler.compile(orPredicate),
-                "(t.age < #{param1} OR t.deleted = #{param2})", list(6, false));
+                "(t.age < #{param[0]} OR t.deleted = #{param[1]})", list(6, false));
 
         List<Predicate> notItems = new ArrayList<Predicate>();
         notItems.add(orPredicate);
         Predicate notPredicate = new LogicPredicate(LogicOp.NOT, notItems);
         assertSql(compiler.compile(notPredicate),
-                "NOT (t.age < #{param1} OR t.deleted = #{param2})", list(6, false));
+                "NOT (t.age < #{param[0]} OR t.deleted = #{param[1]})", list(6, false));
     }
 
     private static void testMyBatisExists(FieldRegistry registry, FromRegistry fromRegistry) {
-        BindContext ctx = new MyBatisBindContext();
+        CompileContext ctx = new CompileContext(new MyBatisBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 
         List<Predicate> items = new ArrayList<Predicate>();
@@ -452,17 +452,17 @@ public class PredicateEngineExample {
         Predicate inner = new LogicPredicate(LogicOp.AND, items);
         Predicate exists = new ExistsPredicate(ExistsOp.EXISTS, "orders", inner);
         assertSql(compiler.compile(exists),
-                "EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.age > #{param1}))",
+                "EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.age > #{param[0]}))",
                 list(30));
 
         Predicate notExists = new ExistsPredicate(ExistsOp.NOT_EXISTS, "orders", inner);
         assertSql(compiler.compile(notExists),
-                "NOT EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.age > #{param1}))",
+                "NOT EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.age > #{param[0]}))",
                 list(30));
     }
 
     private static void testComplexNestedMyBatis(FieldRegistry registry, FromRegistry fromRegistry) {
-        BindContext ctx = new MyBatisBindContext();
+        CompileContext ctx = new CompileContext(new MyBatisBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 
         List<Predicate> orItems = new ArrayList<Predicate>();
@@ -511,15 +511,15 @@ public class PredicateEngineExample {
         Predicate top = new LogicPredicate(LogicOp.AND, topItems);
 
         assertSql(compiler.compile(top),
-                "((t.age > #{param1} OR NOT (t.status = #{param2})) AND "
-                        + "EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND (t.score IN (#{param3}, #{param4}) OR t.name LIKE #{param5}))) "
-                        + "AND NOT EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.deleted = #{param6})) "
-                        + "AND t.salary BETWEEN #{param7} AND #{param8} AND t.age = r.age)",
+                "((t.age > #{param[0]} OR NOT (t.status = #{param[1]})) AND "
+                        + "EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND (t.score IN (#{param[2]}, #{param[3]}) OR t.name LIKE #{param[4]}))) "
+                        + "AND NOT EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND t.deleted = #{param[5]})) "
+                        + "AND t.salary BETWEEN #{param[6]} AND #{param[7]} AND t.age = r.age)",
                 list(30, 0, 80, 90, "%vip%", false, 1000, 5000));
     }
 
     private static void testDeepNestedMyBatis(FieldRegistry registry, FromRegistry fromRegistry) {
-        BindContext ctx = new MyBatisBindContext();
+        CompileContext ctx = new CompileContext(new MyBatisBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, registry, fromRegistry);
 
         List<Predicate> paymentItems = new ArrayList<Predicate>();
@@ -556,9 +556,9 @@ public class PredicateEngineExample {
         Predicate top = new LogicPredicate(LogicOp.AND, topItems);
 
         assertSql(compiler.compile(top),
-                "(t.status = #{param1} AND EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND o.age > #{param2} AND "
-                        + "EXISTS (SELECT 1 FROM payments p WHERE (p.user_id = t.id AND p.amount BETWEEN #{param3} AND #{param4})) "
-                        + "AND t.score IN (#{param5}, #{param6}))) AND NOT (t.deleted = #{param7} OR t.name LIKE #{param8}))",
+                "(t.status = #{param[0]} AND EXISTS (SELECT 1 FROM orders o WHERE (o.user_id = t.id AND o.age > #{param[1]} AND "
+                        + "EXISTS (SELECT 1 FROM payments p WHERE (p.user_id = t.id AND p.amount BETWEEN #{param[2]} AND #{param[3]})) "
+                        + "AND t.score IN (#{param[4]}, #{param[5]}))) AND NOT (t.deleted = #{param[6]} OR t.name LIKE #{param[7]}))",
                 list(1, 30, 100, 500, 90, 95, true, "%bad%"));
     }
 

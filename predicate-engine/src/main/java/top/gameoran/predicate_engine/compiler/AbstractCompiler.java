@@ -1,6 +1,6 @@
 package top.gameoran.predicate_engine.compiler;
 
-import top.gameoran.predicate_engine.context.BindContext;
+import top.gameoran.predicate_engine.context.CompileContext;
 import top.gameoran.predicate_engine.registry.FieldRegistry;
 
 /**
@@ -13,7 +13,7 @@ import top.gameoran.predicate_engine.registry.FieldRegistry;
  * }</pre>
  */
 public abstract class AbstractCompiler<R> implements Compiler<R> {
-    protected final BindContext bindContext;
+    protected final CompileContext context;
     protected final FieldRegistry fieldRegistry;
 
     /**
@@ -25,11 +25,11 @@ public abstract class AbstractCompiler<R> implements Compiler<R> {
      * QuerySqlCompiler c = new QuerySqlCompiler(ctx, registry);
      * }</pre>
      *
-     * @param bindContext   bind context
+     * @param context       compile context
      * @param fieldRegistry field registry
      */
-    protected AbstractCompiler(BindContext bindContext, FieldRegistry fieldRegistry) {
-        this.bindContext = bindContext;
+    protected AbstractCompiler(CompileContext context, FieldRegistry fieldRegistry) {
+        this.context = context;
         this.fieldRegistry = fieldRegistry;
     }
 }

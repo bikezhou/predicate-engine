@@ -5,7 +5,7 @@ import java.util.Map;
 
 import top.gameoran.predicate_engine.compiler.CompiledQuery;
 import top.gameoran.predicate_engine.compiler.QuerySqlCompiler;
-import top.gameoran.predicate_engine.context.BindContext;
+import top.gameoran.predicate_engine.context.CompileContext;
 import top.gameoran.predicate_engine.context.JdbcBindContext;
 import top.gameoran.predicate_engine.mapping.DictValueMapper;
 import top.gameoran.predicate_engine.mapping.LikePatternMapper;
@@ -111,7 +111,7 @@ public class PredicateParserExample {
     private static void parseAndCompile(PredicateParser parser, FieldRegistry fieldRegistry,
             FromRegistry fromRegistry, String json) {
         Predicate predicate = parser.parse(json);
-        BindContext ctx = new JdbcBindContext();
+        CompileContext ctx = new CompileContext(new JdbcBindContext());
         QuerySqlCompiler compiler = new QuerySqlCompiler(ctx, fieldRegistry, fromRegistry);
         CompiledQuery compiled = compiler.compile(predicate);
         System.out.println("JSON: " + json);

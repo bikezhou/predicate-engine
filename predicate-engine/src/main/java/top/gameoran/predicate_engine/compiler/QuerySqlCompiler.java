@@ -2,7 +2,7 @@ package top.gameoran.predicate_engine.compiler;
 
 import java.util.List;
 
-import top.gameoran.predicate_engine.context.BindContext;
+import top.gameoran.predicate_engine.context.CompileContext;
 import top.gameoran.predicate_engine.mapping.ValueMapper;
 import top.gameoran.predicate_engine.mapping.ValueMappingContext;
 import top.gameoran.predicate_engine.predicate.ComparisonOp;
@@ -37,19 +37,19 @@ public class QuerySqlCompiler extends AbstractCompiler<CompiledQuery> {
     private final FromRegistry fromRegistry;
     private final boolean allowRawFrom;
 
-    public QuerySqlCompiler(BindContext bindContext, FieldRegistry fieldRegistry) {
-        super(bindContext, fieldRegistry);
+    public QuerySqlCompiler(CompileContext context, FieldRegistry fieldRegistry) {
+        super(context, fieldRegistry);
         this.fromRegistry = null;
         this.allowRawFrom = false;
     }
 
-    public QuerySqlCompiler(BindContext bindContext, FieldRegistry fieldRegistry, FromRegistry fromRegistry) {
-        this(bindContext, fieldRegistry, fromRegistry, false);
+    public QuerySqlCompiler(CompileContext context, FieldRegistry fieldRegistry, FromRegistry fromRegistry) {
+        this(context, fieldRegistry, fromRegistry, false);
     }
 
-    public QuerySqlCompiler(BindContext bindContext, FieldRegistry fieldRegistry, FromRegistry fromRegistry,
+    public QuerySqlCompiler(CompileContext context, FieldRegistry fieldRegistry, FromRegistry fromRegistry,
             boolean allowRawFrom) {
-        super(bindContext, fieldRegistry);
+        super(context, fieldRegistry);
         this.fromRegistry = fromRegistry;
         this.allowRawFrom = allowRawFrom;
     }
@@ -70,9 +70,9 @@ public class QuerySqlCompiler extends AbstractCompiler<CompiledQuery> {
         if (predicate == null) {
             throw new IllegalArgumentException("predicate is required");
         }
-        bindContext.clear();
+        context.getBindContext().clear();
         String sql = compilePredicate(predicate);
-        return new CompiledQuery(sql, bindContext.getParams());
+        return new CompiledQuery(sql, context.getBindContext().getParams());
     }
 
     private String compilePredicate(Predicate predicate) {
@@ -119,7 +119,7 @@ public class QuerySqlCompiler extends AbstractCompiler<CompiledQuery> {
 
         if (valueExpr instanceof ScalarValue) {
             Object mapped = mapValue(field, op, valueExpr.raw());
-            String placeholder = bindContext.bindValue(mapped);
+            String placeholder = context.getBindContext().bindValue(mapped);
             return left + " " + opToSql(op) + " " + placeholder;
         }
 
@@ -137,8 +137,8 @@ public class QuerySqlCompiler extends AbstractCompiler<CompiledQuery> {
             }
             Object start = mapValue(field, op, items.get(0).raw());
             Object end = mapValue(field, op, items.get(1).raw());
-            String first = bindContext.bindValue(start);
-            String second = bindContext.bindValue(end);
+            String first = context.getBindContext().bindValue(start);
+            String second = context.getBindContext().bindValue(end);
             return left + " " + opToSql(op) + " " + first + " AND " + second;
         }
 
@@ -153,7 +153,7 @@ public class QuerySqlCompiler extends AbstractCompiler<CompiledQuery> {
                 builder.append(", ");
             }
             Object mapped = mapValue(field, op, items.get(i).raw());
-            builder.append(bindContext.bindValue(mapped));
+            builder.append(context.getBindContext().bindValue(mapped));
         }
         builder.append(")");
         return builder.toString();
